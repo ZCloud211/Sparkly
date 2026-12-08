@@ -1,4 +1,4 @@
-from huohua.ui.window import main
+from sparkly.ui.window import main
 
 if __name__ == '__main__':
     raise SystemExit(main())

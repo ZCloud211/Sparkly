@@ -1,21 +1,21 @@
-火花 · Windows 11 桌面客户端
+Sparkly（火花）· Windows 11 桌面客户端
 
 便携版
-解压整个压缩包，运行 Huohua.exe。程序使用已安装的 Microsoft Edge，并沿用旧版在本机保存的抖音登录会话。使用前关闭同时占用该浏览器资料的旧版。
+解压整个压缩包，运行 Sparkly.exe。程序使用已安装的 Microsoft Edge，并沿用旧版在本机保存的抖音登录会话。使用前关闭同时占用该浏览器资料的旧版。
 
 源码版
-在包含 huohua 和 requirements 文件夹的项目目录打开 PowerShell。使用 Windows 版 Python 3.11（64 位）执行：
+在包含 sparkly 和 requirements 文件夹的项目目录打开 PowerShell。使用 Windows 版 Python 3.11（64 位）执行：
 
   py -3.11 -m venv .venv
   .\.venv\Scripts\python.exe -m pip install -r requirements/windows.txt
-  .\.venv\Scripts\python.exe -m huohua
+  .\.venv\Scripts\python.exe -m sparkly
 
 项目文件结构
-  huohua/__main__.py      桌面应用入口
-  huohua/ui/             主窗口、页面和图标
-  huohua/douyin/         网页会话、好友同步、续火任务和消息发送
-  huohua/storage/        本地设置和日志
-  huohua/windows/        Windows 标题栏、自启动和通知
+  sparkly/__main__.py     桌面应用入口
+  sparkly/ui/             主窗口、页面和图标
+  sparkly/douyin/         网页会话、好友同步、续火任务和消息发送
+  sparkly/storage/        本地设置和日志
+  sparkly/windows/        Windows 标题栏、自启动和通知
   requirements/          Windows 运行依赖
   tests/                 本机模拟测试
   LICENSE                原有代码许可证

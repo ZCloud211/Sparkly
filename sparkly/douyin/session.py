@@ -7,7 +7,7 @@ import re
 from urllib.parse import urlsplit
 
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError, async_playwright
-from huohua.storage.paths import DATA
+from sparkly.storage.paths import DATA
 
 from .selectors import LOGIN_REQUIRED_MARKERS, RISK_MARKERS
 

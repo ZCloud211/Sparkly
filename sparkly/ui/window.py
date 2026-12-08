@@ -18,13 +18,13 @@ from qfluentwidgets import (
 )
 from qfluentwidgets.window.fluent_window import FluentTitleBar
 
-from huohua.douyin.worker import Job
-from huohua.windows.integration import (
+from sparkly.douyin.worker import Job
+from sparkly.windows.integration import (
     enable_caption_buttons, extend_caption_frame, handle_caption_message, set_startup,
     show_toast, use_app_id, use_rounded_corners, windows_accent_color,
 )
-from huohua.storage.paths import DATA
-from huohua.storage.store import Store, friend_record, parse_pool
+from sparkly.storage.paths import DATA
+from sparkly.storage.store import Store, friend_record, parse_pool
 
 from .design_icons import design_icon, icon_pixmap
 from .views import (
@@ -56,7 +56,7 @@ class Window(FluentWindow):
         self.quitting = False
         self.system_theme = darkdetect.isDark()
         self.system_accent = windows_accent_color()
-        self.toast_icon = store.directory / 'huohua-flame.ico'
+        self.toast_icon = store.directory / 'sparkly-flame.ico'
         pixmap = icon_pixmap('app', 64)
         self.setTitleBar(TitleBar(self))
         self.widgetLayout.setContentsMargins(0, self.titleBar.height(), 0, 0)
@@ -453,6 +453,7 @@ def main():
     setThemeColor('#505050', save=False)
     try:
         DATA.mkdir(parents=True, exist_ok=True)
+        # Older builds use this lock for the same browser profile.
         lock = QLockFile(str(DATA / 'huohua.lock'))
         lock.setStaleLockTime(0)
         if not lock.tryLock(0):

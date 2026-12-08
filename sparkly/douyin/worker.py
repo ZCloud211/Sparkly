@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 from PySide6.QtCore import QThread, Signal
 from playwright.async_api import async_playwright
 
-from huohua.storage.paths import DATA
+from sparkly.storage.paths import DATA
 
 from .chat import DouyinChat, PageOperationError
 from .models import Sticker

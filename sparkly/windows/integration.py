@@ -13,6 +13,7 @@ from PySide6.QtGui import QColor
 from qframelesswindow.utils.win32_utils import getSystemAccentColor
 from qframelesswindow.windows.c_structures import MARGINS
 
+# Keep the Windows registration used by previous versions.
 APP_ID = 'Huohua.Douyin.Client'
 RUN_KEY = r'Software\Microsoft\Windows\CurrentVersion\Run'
 ACCENT_KEY = r'Software\Microsoft\Windows\CurrentVersion\Explorer\Accent'
@@ -95,7 +96,7 @@ def set_startup(enabled):
                     str(pythonw if pythonw.exists() else sys.executable),
                     '-c',
                     'import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); '
-                    'runpy.run_module("huohua", run_name="__main__", alter_sys=True)',
+                    'runpy.run_module("sparkly", run_name="__main__", alter_sys=True)',
                     str(project),
                     '--tray',
                 ]

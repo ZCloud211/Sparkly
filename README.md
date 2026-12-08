@@ -1,4 +1,4 @@
-# 火花
+# Sparkly（火花）
 
 火花是一个 Windows 11 桌面客户端，用来查看抖音好友的聊天火花，并手动或定时发送续火消息。界面采用 Fluent 风格，支持浅色、深色和跟随系统。
 
@@ -15,12 +15,14 @@
 
 ## 运行 0.1
 
-需要 Windows 11、Microsoft Edge 和 64 位 Python 3.11。下载或克隆本仓库后，在项目目录中打开 PowerShell。
+需要 Windows 11 和 Microsoft Edge。下载 [Windows x64 便携版](https://github.com/ZCloud211/Sparkly/releases/download/v0.1/Sparkly-0.1-Windows-x64-portable.zip)，完整解压后运行 `Sparkly.exe`。
+
+从源码运行需要 64 位 Python 3.11。下载或克隆本仓库后，在项目目录中打开 PowerShell。
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements/windows.txt
-.\.venv\Scripts\python.exe -m huohua
+.\.venv\Scripts\python.exe -m sparkly
 ```
 
 1. 在「连接与设置」点击「测试连接」。如需登录或验证，按打开的 Edge 窗口提示操作。
@@ -33,10 +35,10 @@ py -3.11 -m venv .venv
 
 | 路径 | 内容 |
 | --- | --- |
-| `huohua/ui/` | 主窗口、页面和图标 |
-| `huohua/douyin/` | 网页会话、好友同步、续火任务和消息发送 |
-| `huohua/storage/` | 数据路径、设置和执行日志 |
-| `huohua/windows/` | Windows 原生标题栏、自启动和通知 |
+| `sparkly/ui/` | 主窗口、页面和图标 |
+| `sparkly/douyin/` | 网页会话、好友同步、续火任务和消息发送 |
+| `sparkly/storage/` | 数据路径、设置和执行日志 |
+| `sparkly/windows/` | Windows 原生标题栏、自启动和通知 |
 | `requirements/` | Windows 运行依赖 |
 | `tests/` | 使用临时配置和模拟数据的回归测试 |
 | `docs/` | 运行说明和界面截图 |

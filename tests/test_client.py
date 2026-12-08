@@ -15,11 +15,11 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractButton, QApplication, QStyle, QStyleOptionButton
 from qfluentwidgets import AvatarWidget, PushButton, SwitchButton, isDarkTheme, setFontFamilies
 
-from huohua.douyin import worker
-from huohua.douyin.chat import PageOperationError
-from huohua.windows.integration import caption_button_bounds
-from huohua.storage.store import Store, friend_record
-from huohua.ui import window as main
+from sparkly.douyin import worker
+from sparkly.douyin.chat import PageOperationError
+from sparkly.windows.integration import caption_button_bounds
+from sparkly.storage.store import Store, friend_record
+from sparkly.ui import window as main
 
 
 def check_button_text(button):
@@ -154,7 +154,7 @@ def check_window(path):
     for page in (window.strategy, window.logs, window.settings, window.overview):
         window.switchTo(page)
         assert window.stackedWidget.currentWidget() == page
-    preview = os.environ.get('HUOHUA_PREVIEW')
+    preview = os.environ.get('SPARKLY_PREVIEW')
     if preview:
         from PySide6.QtTest import QTest
 

@@ -573,5 +573,5 @@ class Settings(Page):
         self.theme.currentIndexChanged.connect(window.change_theme)
         setting_row(rows, '界面主题', '选择火花的外观。', self.theme)
         about = settings_group(self.body)
-        setting_row(about, '关于 火花', '抖音火花续火助手 · 版本 0.1', caption('Windows 11'), icon='app')
+        setting_row(about, '关于 火花', 'Sparkly · 版本 0.1', caption('Windows 11'), icon='app')
         self.body.addStretch()
