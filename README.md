@@ -36,7 +36,7 @@ py -3.11 -m venv .venv
 | `huohua/ui/` | 主窗口、页面和图标 |
 | `huohua/douyin/` | 网页会话、好友同步、续火任务和消息发送 |
 | `huohua/storage/` | 数据路径、设置和执行日志 |
-| `huohua/platform/` | Windows 原生标题栏、自启动和通知 |
+| `huohua/windows/` | Windows 原生标题栏、自启动和通知 |
 | `requirements/` | Windows 运行依赖 |
 | `tests/` | 使用临时配置和模拟数据的回归测试 |
 | `docs/` | 运行说明和界面截图 |

@@ -17,7 +17,7 @@ from qfluentwidgets import AvatarWidget, PushButton, SwitchButton, isDarkTheme, 
 
 from huohua.douyin import worker
 from huohua.douyin.chat import PageOperationError
-from huohua.platform.windows import caption_button_bounds
+from huohua.windows.integration import caption_button_bounds
 from huohua.storage.store import Store, friend_record
 from huohua.ui import window as main
 

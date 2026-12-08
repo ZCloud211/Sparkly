@@ -15,7 +15,7 @@
   huohua/ui/             主窗口、页面和图标
   huohua/douyin/         网页会话、好友同步、续火任务和消息发送
   huohua/storage/        本地设置和日志
-  huohua/platform/       Windows 标题栏、自启动和通知
+  huohua/windows/        Windows 标题栏、自启动和通知
   requirements/          Windows 运行依赖
   tests/                 本机模拟测试
   LICENSE                原有代码许可证

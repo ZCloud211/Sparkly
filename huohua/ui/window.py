@@ -19,7 +19,7 @@ from qfluentwidgets import (
 from qfluentwidgets.window.fluent_window import FluentTitleBar
 
 from huohua.douyin.worker import Job
-from huohua.platform.windows import (
+from huohua.windows.integration import (
     enable_caption_buttons, extend_caption_frame, handle_caption_message, set_startup,
     show_toast, use_app_id, use_rounded_corners, windows_accent_color,
 )
