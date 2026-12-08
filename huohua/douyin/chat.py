@@ -5,7 +5,7 @@ import re
 
 from playwright.async_api import Locator, Page
 
-from app.selectors import CHAT_PANEL_MARKERS, MESSAGE_INPUTS, SEARCH_INPUTS
+from .selectors import CHAT_PANEL_MARKERS, MESSAGE_INPUTS, SEARCH_INPUTS
 
 
 class PageOperationError(RuntimeError):

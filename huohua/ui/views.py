@@ -13,7 +13,7 @@ from qfluentwidgets import (
 )
 from qfluentwidgets.common.style_sheet import CustomStyleSheet, setStyleSheet
 
-from design_icons import design_icon, icon_pixmap
+from .design_icons import design_icon, icon_pixmap
 
 ORANGE = '#FF5722'
 MUTED_LIGHT = '#5D5D5D'

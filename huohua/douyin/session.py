@@ -3,16 +3,14 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-import os
-from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
 from playwright.async_api import TimeoutError as PlaywrightTimeoutError, async_playwright
-from app.selectors import LOGIN_REQUIRED_MARKERS, RISK_MARKERS
+from huohua.storage.paths import DATA
 
+from .selectors import LOGIN_REQUIRED_MARKERS, RISK_MARKERS
 
-DATA = Path(os.environ.get('LOCALAPPDATA', str(Path.home()))) / 'SparkButton'
 PROFILE = DATA / 'browser'
 CHAT = 'https://www.douyin.com/chat'
 ROW = '[data-e2e="conversation-item"]'

@@ -12,10 +12,12 @@ from urllib.parse import urlsplit
 from PySide6.QtCore import QThread, Signal
 from playwright.async_api import async_playwright
 
-from app.douyin import DouyinChat, PageOperationError
-from app.models import Sticker
-from app.sender import send_douyin_sticker, send_text
-from douyin_session import DATA, identity, is_unlit_streak, open_conversation, open_session, scan, selected_streak_unlit
+from huohua.storage.paths import DATA
+
+from .chat import DouyinChat, PageOperationError
+from .models import Sticker
+from .sender import send_douyin_sticker, send_text
+from .session import identity, is_unlit_streak, open_conversation, open_session, scan, selected_streak_unlit
 
 
 async def send_one(page, nickname, text, target, *, sticker=False):

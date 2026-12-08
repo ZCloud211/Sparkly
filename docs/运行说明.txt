@@ -4,23 +4,21 @@
 解压整个压缩包，运行 Huohua.exe。程序使用已安装的 Microsoft Edge，并沿用旧版在本机保存的抖音登录会话。使用前关闭同时占用该浏览器资料的旧版。
 
 源码版
-在包含 main.py 的目录打开 PowerShell。使用 Windows 版 Python 3.11（64 位）执行：
+在包含 huohua 和 requirements 文件夹的项目目录打开 PowerShell。使用 Windows 版 Python 3.11（64 位）执行：
 
   py -3.11 -m venv .venv
-  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-  .\.venv\Scripts\python.exe main.py
+  .\.venv\Scripts\python.exe -m pip install -r requirements/windows.txt
+  .\.venv\Scripts\python.exe -m huohua
 
 项目文件结构
-  main.py                 窗口入口、定时器、任务信号绑定
-  views.py                四个 Fluent 页面、好友行和对话框
-  worker.py               异步连接、单次续火、批量执行和头像缓存
-  douyin_session.py        原有网页登录、识别与会话定位
-  app/                    原有抖音文字和原生表情发送模块
-  store.py                config.json 与日志持久化
-  windows_integration.py  Windows 开机启动、DWM 圆角、系统通知
-  test_client.py          本机模拟测试
-  requirements.txt        Python 依赖
-  LICENSE                 原有代码许可证
+  huohua/__main__.py      桌面应用入口
+  huohua/ui/             主窗口、页面和图标
+  huohua/douyin/         网页会话、好友同步、续火任务和消息发送
+  huohua/storage/        本地设置和日志
+  huohua/platform/       Windows 标题栏、自启动和通知
+  requirements/          Windows 运行依赖
+  tests/                 本机模拟测试
+  LICENSE                原有代码许可证
 
 使用方法
 1. 打开「连接与设置」，点击「同步好友」导入聊天列表中的火花好友。也可在「火花总览」按聊天列表显示的昵称添加。首次登录或抖音要求验证时，请在打开的 Edge 窗口完成操作。同名会话需要先在抖音中改用不同的备注。

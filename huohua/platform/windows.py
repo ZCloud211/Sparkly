@@ -90,7 +90,7 @@ def set_startup(enabled):
                 command = [sys.executable, '--tray']
             else:
                 pythonw = Path(sys.executable).with_name('pythonw.exe')
-                entry = Path(__file__).with_name('main.py')
+                entry = Path(__file__).resolve().parents[1]
                 command = [str(pythonw if pythonw.exists() else sys.executable), str(entry), '--tray']
             winreg.SetValueEx(key, APP_ID, 0, winreg.REG_SZ, subprocess.list2cmdline(command))
         else:

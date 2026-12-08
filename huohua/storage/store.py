@@ -6,7 +6,7 @@ import json
 import os
 from pathlib import Path
 
-from douyin_session import DATA
+from .paths import DATA
 
 DEFAULT = {
     'friends': {},

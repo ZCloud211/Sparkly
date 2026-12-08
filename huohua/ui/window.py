@@ -18,18 +18,19 @@ from qfluentwidgets import (
 )
 from qfluentwidgets.window.fluent_window import FluentTitleBar
 
-from design_icons import design_icon, icon_pixmap
-from douyin_session import DATA
-from store import Store, friend_record, parse_pool
-from views import (
-    AddFriendDialog, Logs, MUTED_DARK, MUTED_LIGHT, ORANGE, Overview, Settings,
-    SidebarConnection, Strategy,
-)
-from windows_integration import (
+from huohua.douyin.worker import Job
+from huohua.platform.windows import (
     enable_caption_buttons, extend_caption_frame, handle_caption_message, set_startup,
     show_toast, use_app_id, use_rounded_corners, windows_accent_color,
 )
-from worker import Job
+from huohua.storage.paths import DATA
+from huohua.storage.store import Store, friend_record, parse_pool
+
+from .design_icons import design_icon, icon_pixmap
+from .views import (
+    AddFriendDialog, Logs, MUTED_DARK, MUTED_LIGHT, ORANGE, Overview, Settings,
+    SidebarConnection, Strategy,
+)
 
 
 class TitleBar(FluentTitleBar):
@@ -466,7 +467,3 @@ def main():
         window.show()
     QTimer.singleShot(500, window.tick)
     return app.exec()
-
-
-if __name__ == '__main__':
-    sys.exit(main())

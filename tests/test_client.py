@@ -15,11 +15,11 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QAbstractButton, QApplication, QStyle, QStyleOptionButton
 from qfluentwidgets import AvatarWidget, PushButton, SwitchButton, isDarkTheme, setFontFamilies
 
-import main
-import worker
-from app.douyin import PageOperationError
-from store import Store, friend_record
-from windows_integration import caption_button_bounds
+from huohua.douyin import worker
+from huohua.douyin.chat import PageOperationError
+from huohua.platform.windows import caption_button_bounds
+from huohua.storage.store import Store, friend_record
+from huohua.ui import window as main
 
 
 def check_button_text(button):

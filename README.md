@@ -19,8 +19,8 @@
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe main.py
+.\.venv\Scripts\python.exe -m pip install -r requirements/windows.txt
+.\.venv\Scripts\python.exe -m huohua
 ```
 
 1. 在「连接与设置」点击「测试连接」。如需登录或验证，按打开的 Edge 窗口提示操作。
@@ -28,6 +28,20 @@ py -3.11 -m venv .venv
 3. 点击「立即续火」，或点击好友行上的「续火」。使用定时功能时，在「续火策略」保存设置，并保持火花在前台或托盘运行。
 
 火花需要双方当天都发过消息才会点亮。火花显示续火发送结果，实际点亮状态以抖音为准。
+
+## 项目结构
+
+| 路径 | 内容 |
+| --- | --- |
+| `huohua/ui/` | 主窗口、页面和图标 |
+| `huohua/douyin/` | 网页会话、好友同步、续火任务和消息发送 |
+| `huohua/storage/` | 数据路径、设置和执行日志 |
+| `huohua/platform/` | Windows 原生标题栏、自启动和通知 |
+| `requirements/` | Windows 运行依赖 |
+| `tests/` | 使用临时配置和模拟数据的回归测试 |
+| `docs/` | 运行说明和界面截图 |
+
+安装依赖后，可以在项目目录运行 `python -m tests.test_client`。
 
 ## 本地数据与许可
 

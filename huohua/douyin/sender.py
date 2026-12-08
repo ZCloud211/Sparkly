@@ -7,9 +7,9 @@ from urllib.parse import urlsplit
 
 from playwright.async_api import Locator, Page
 
-from app.douyin import DouyinChat, PageOperationError, first_visible
-from app.models import Message, Sticker
-from app.selectors import IMAGE_INPUTS, MESSAGE_INPUTS, STICKER_BUTTONS, STICKER_PANELS
+from .chat import DouyinChat, PageOperationError, first_visible
+from .models import Message, Sticker
+from .selectors import IMAGE_INPUTS, MESSAGE_INPUTS, STICKER_BUTTONS, STICKER_PANELS
 
 
 def _monotonic() -> float:
