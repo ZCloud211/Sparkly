@@ -90,8 +90,15 @@ def set_startup(enabled):
                 command = [sys.executable, '--tray']
             else:
                 pythonw = Path(sys.executable).with_name('pythonw.exe')
-                entry = Path(__file__).resolve().parents[1]
-                command = [str(pythonw if pythonw.exists() else sys.executable), str(entry), '--tray']
+                project = Path(__file__).resolve().parents[2]
+                command = [
+                    str(pythonw if pythonw.exists() else sys.executable),
+                    '-c',
+                    'import runpy, sys; sys.path.insert(0, sys.argv.pop(1)); '
+                    'runpy.run_module("huohua", run_name="__main__", alter_sys=True)',
+                    str(project),
+                    '--tray',
+                ]
             winreg.SetValueEx(key, APP_ID, 0, winreg.REG_SZ, subprocess.list2cmdline(command))
         else:
             try:
