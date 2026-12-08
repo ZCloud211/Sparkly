@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+build/
+dist/
+config.json
+execution-log.json
+browser/
+avatars/
+*.lock

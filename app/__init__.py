@@ -1,0 +1,2 @@
+"""Douyin auto sender application."""
+

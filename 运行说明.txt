@@ -1,0 +1,40 @@
+火花 · Windows 11 桌面客户端
+
+便携版
+解压整个压缩包，运行 Huohua.exe。程序使用已安装的 Microsoft Edge，并沿用旧版在本机保存的抖音登录会话。使用前关闭同时占用该浏览器资料的旧版。
+
+源码版
+在包含 main.py 的目录打开 PowerShell。使用 Windows 版 Python 3.11（64 位）执行：
+
+  py -3.11 -m venv .venv
+  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+  .\.venv\Scripts\python.exe main.py
+
+项目文件结构
+  main.py                 窗口入口、定时器、任务信号绑定
+  views.py                四个 Fluent 页面、好友行和对话框
+  worker.py               异步连接、单次续火、批量执行和头像缓存
+  douyin_session.py        原有网页登录、识别与会话定位
+  app/                    原有抖音文字和原生表情发送模块
+  store.py                config.json 与日志持久化
+  windows_integration.py  Windows 开机启动、DWM 圆角、系统通知
+  test_client.py          本机模拟测试
+  requirements.txt        Python 依赖
+  LICENSE                 原有代码许可证
+
+使用方法
+1. 打开「连接与设置」，点击「同步好友」导入聊天列表中的火花好友。也可在「火花总览」按聊天列表显示的昵称添加。首次登录或抖音要求验证时，请在打开的 Edge 窗口完成操作。同名会话需要先在抖音中改用不同的备注。
+2. 「立即续火」处理开关开启的好友。每位好友右侧的「续火」按钮可单独处理该好友。发送前查看实时火花状态，普通灰色和重燃中均可续火。今日已续统计今日确认发送成功的好友，待续好友统计最近一次读取时仍未点亮且已开启自动续火的好友。
+3. 在「续火策略」填写每日时间、发送间隔、重试次数和内容池，点击「保存策略」。每行一条内容。普通行发送文字，以「表情：」开头的行发送抖音原生表情，例如「表情：续火花」。程序从池中为每位好友选一条，重试沿用选中的内容。
+4. 启用每日定时后，客户端在电脑本地时间到点执行。如果当天在设定时间后打开客户端，会补执行当天的任务。电脑需要处于唤醒状态。定时任务遇到登录或验证要求时，记录失败，待你手动连接抖音后可发起续火。
+5. 在「连接与设置」可检测抖音网页版、设置自启动及关闭时驻留托盘。Windows 系统设定和显卡环境决定 Mica 与 DWM 圆角是否显示。续火任务完成后通过 Windows 通知显示结果，通知是否弹出由系统设置决定。
+
+数据位置
+  %LOCALAPPDATA%\SparkButton\config.json
+  %LOCALAPPDATA%\SparkButton\execution-log.json
+  %LOCALAPPDATA%\SparkButton\avatars\
+  %LOCALAPPDATA%\SparkButton\browser\
+
+好友昵称、真实头像和火花状态来自已登录的抖音聊天列表。头像可用时显示头像，尚未载入时显示灰色占位图标。重燃状态可能只显示进度，网页没有提供连续天数时显示「—」。
+
+原发送核心来自 unmev/douyin-auto-fire，按随附 PolyForm Noncommercial License 许可使用。PySide6-Fluent-Widgets 的许可说明见其项目主页 https://github.com/zhiyiYo/PyQt-Fluent-Widgets。
