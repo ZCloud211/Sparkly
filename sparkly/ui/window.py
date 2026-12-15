@@ -8,7 +8,7 @@ import sys
 
 from PySide6.QtCore import QEvent, QPoint, QLockFile, QSignalBlocker, QTimer, Qt
 from PySide6.QtGui import QAction, QIcon
-from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QMenu, QMessageBox, QSystemTrayIcon, QWidget
 import darkdetect
 import win32con
 import win32gui
@@ -18,10 +18,10 @@ from qfluentwidgets import (
 )
 from qfluentwidgets.window.fluent_window import FluentTitleBar
 
-from sparkly.douyin.worker import Job
+from sparkly.douyin.worker import Job, SessionWorker
 from sparkly.windows.integration import (
     enable_caption_buttons, extend_caption_frame, handle_caption_message, set_startup,
-    show_toast, use_app_id, use_rounded_corners, windows_accent_color,
+    use_app_id, use_rounded_corners, windows_accent_color,
 )
 from sparkly.storage.paths import DATA
 from sparkly.storage.store import Store, friend_record, parse_pool
@@ -51,19 +51,19 @@ class Window(FluentWindow):
     def __init__(self, store):
         super().__init__()
         self.store = store
+        self.session_worker = SessionWorker(self)
         self.job = None
         self.progress = None
         self.quitting = False
         self.system_theme = darkdetect.isDark()
         self.system_accent = windows_accent_color()
-        self.toast_icon = store.directory / 'sparkly-flame.ico'
         pixmap = icon_pixmap('app', 64)
         self.setTitleBar(TitleBar(self))
-        self.widgetLayout.setContentsMargins(0, self.titleBar.height(), 0, 0)
+        self.hBoxLayout.setContentsMargins(0, self.titleBar.height(), 0, 0)
+        self.widgetLayout.setContentsMargins(0, 0, 0, 0)
+        self._init_body()
         self.setWindowTitle('火花')
         self.setWindowIcon(QIcon(pixmap))
-        if not self.toast_icon.exists():
-            pixmap.save(str(self.toast_icon), 'ICO')
         self.setCustomBackgroundColor('#F3F3F3', '#202020')
         self.setMicaEffectEnabled(True)
         use_rounded_corners(self)
@@ -83,10 +83,15 @@ class Window(FluentWindow):
         self.navigationInterface.setMinimumExpandWidth(880)
         self.navigationInterface.setMenuButtonVisible(False)
         self.navigationInterface.setReturnButtonVisible(False)
-        margins = self.navigationInterface.panel.vBoxLayout.contentsMargins()
-        self.navigationInterface.panel.vBoxLayout.setContentsMargins(
-            margins.left(), self.titleBar.height() + 5, margins.right(), 12
+        sidebar = self.navigationInterface.panel
+        sidebar.setObjectName('sparklySidebar')
+        setCustomStyleSheet(
+            sidebar,
+            'QFrame#sparklySidebar { background: #F3F3F3; border: none; border-radius: 0; }',
+            'QFrame#sparklySidebar { background: #202020; border: none; border-radius: 0; }',
         )
+        margins = sidebar.vBoxLayout.contentsMargins()
+        sidebar.vBoxLayout.setContentsMargins(margins.left(), 5, margins.right(), 12)
         self.nav_items = {}
         for page, icon_name, name in (
             (self.overview, 'flame', '火花总览'),
@@ -121,6 +126,22 @@ class Window(FluentWindow):
         self.timer.setInterval(5_000)
         self.timer.timeout.connect(self.tick)
         self.timer.start()
+
+    def _init_body(self):
+        self.body = QWidget(self)
+        self.body.setObjectName('sparklyBody')
+        self.body.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
+
+        # Fill the area behind both panes, including the content's rounded corner.
+        self.hBoxLayout.removeWidget(self.navigationInterface)
+        self.hBoxLayout.removeItem(self.widgetLayout)
+        self.widgetLayout.setParent(None)
+        panes = QHBoxLayout(self.body)
+        panes.setContentsMargins(0, 0, 0, 0)
+        panes.setSpacing(0)
+        panes.addWidget(self.navigationInterface)
+        panes.addLayout(self.widgetLayout, 1)
+        self.hBoxLayout.addWidget(self.body)
 
     def _init_tray(self):
         self.tray = QSystemTrayIcon(self.windowIcon(), self)
@@ -302,6 +323,8 @@ class Window(FluentWindow):
         choice = self.store.config['settings']['theme']
         dark = self.system_theme if choice == 'system' else choice == 'dark'
         setTheme(Theme.DARK if dark else Theme.LIGHT, save=False)
+        background = '#202020' if dark else '#F3F3F3'
+        self.body.setStyleSheet(f'QWidget#sparklyBody {{ background: {background}; }}')
         self.queue_caption_frame_update()
         tint = MUTED_DARK if dark else MUTED_LIGHT
         for name, item in self.nav_items.items():
@@ -375,7 +398,7 @@ class Window(FluentWindow):
         self.settings.detect.setEnabled(False)
         self.settings.sync.setEnabled(False)
         self.overview.set_operation('正在准备…')
-        job.start()
+        self.session_worker.submit(job)
 
     def handle_status(self, text):
         self.overview.set_operation(text, self.progress)
@@ -436,10 +459,6 @@ class Window(FluentWindow):
         else:
             counts = result.get('counts', {})
             summary = ' · '.join(f'{key} {counts.get(key, 0)}' for key in ('成功', '失败', '跳过'))
-            try:
-                show_toast(summary, self.toast_icon if self.toast_icon.exists() else None)
-            except Exception as exc:
-                summary += f' · Windows 通知未能显示（{type(exc).__name__}）'
         self.overview.set_operation(summary)
         job.deleteLater()
 
@@ -467,4 +486,7 @@ def main():
     if '--tray' not in sys.argv or not window.tray.isVisible():
         window.show()
     QTimer.singleShot(500, window.tick)
-    return app.exec()
+    try:
+        return app.exec()
+    finally:
+        window.session_worker.shutdown()

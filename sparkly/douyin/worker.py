@@ -6,18 +6,18 @@ from collections import defaultdict
 from datetime import datetime
 import random
 import re
+import subprocess
 from time import monotonic
 from urllib.parse import urlsplit
 
-from PySide6.QtCore import QThread, Signal
-from playwright.async_api import async_playwright
+from PySide6.QtCore import QObject, QThread, Signal
 
 from sparkly.storage.paths import DATA
 
 from .chat import DouyinChat, PageOperationError
 from .models import Sticker
 from .sender import send_douyin_sticker, send_text
-from .session import identity, is_unlit_streak, open_conversation, open_session, scan, selected_streak_unlit
+from .session import BrowserSession, identity, open_conversation, scan, selected_streak, streak_unlit
 
 
 async def send_one(page, nickname, text, target, *, sticker=False):
@@ -27,7 +27,13 @@ async def send_one(page, nickname, text, target, *, sticker=False):
         raise PageOperationError('未能重新定位好友会话')
     title = page.locator('.RightPanelHeadertitle').filter(has_text=re.compile(r'^' + re.escape(nickname) + r'$'))
     await title.wait_for(state='visible', timeout=5000)
-    if not await selected_streak_unlit(page, key, target):
+    unlit = await selected_streak(page, key, target)
+    target['checked_unlit'] = unlit
+    if unlit is None:
+        if not (target['badge'] or target['flame'] or target.get('gray')):
+            return False
+        raise PageOperationError('未读到火花亮灭状态')
+    if not unlit:
         return False
     chat = DouyinChat(page)
     if sticker:
@@ -71,71 +77,113 @@ async def cache_avatar(page, row):
     return ''
 
 
-class Job(QThread):
+class DriverEventLoop(asyncio.ProactorEventLoop):
+    async def subprocess_exec(self, protocol_factory, program, *args, creationflags=0, **kwargs):
+        # Playwright hides its Node driver's console. Suppress console creation
+        # so Windows cannot briefly display it when starting the driver.
+        return await super().subprocess_exec(
+            protocol_factory, program, *args,
+            creationflags=creationflags | subprocess.CREATE_NO_WINDOW, **kwargs,
+        )
+
+
+class SessionWorker(QThread):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._loop = None
+        self._jobs = None
+
+    def submit(self, job):
+        if self._loop is None:
+            self._loop = DriverEventLoop()
+            self._jobs = asyncio.Queue()
+            self.start()
+        self._loop.call_soon_threadsafe(self._jobs.put_nowait, job)
+
+    def shutdown(self):
+        if self._loop is not None:
+            self._loop.call_soon_threadsafe(self._jobs.put_nowait, None)
+            self.wait()
+            self._loop = self._jobs = None
+
+    def run(self):
+        with asyncio.Runner(loop_factory=lambda: self._loop) as runner:
+            runner.run(self._serve())
+
+    async def _serve(self):
+        session = BrowserSession()
+        try:
+            while (job := await self._jobs.get()) is not None:
+                try:
+                    job.outcome.emit(await job.execute(session))
+                except Exception as exc:
+                    detail = str(exc).partition('\n')[0][:240] or type(exc).__name__
+                    job.outcome.emit({'error': detail})
+                finally:
+                    job.finished.emit()
+        finally:
+            await session.close()
+
+
+class Job(QObject):
     status = Signal(str)
     progress = Signal(int, int)
     metadata = Signal(dict)
     entry = Signal(dict)
     connection = Signal(bool, str)
     outcome = Signal(dict)
+    finished = Signal()
 
     def __init__(self, kind, names, strategy, trigger, parent=None):
         super().__init__(parent)
         self.kind, self.names, self.strategy, self.trigger = kind, tuple(names), strategy, trigger
 
-    def run(self):
-        try:
-            self.outcome.emit(asyncio.run(self.execute()))
-        except Exception as exc:
-            detail = str(exc).splitlines()[0][:240] or type(exc).__name__
-            self.outcome.emit({'error': detail})
-
-    async def execute(self):
-        self.status.emit('正在连接抖音网页…')
+    async def execute(self, session):
         started = monotonic()
-        async with async_playwright() as pw:
-            try:
-                context, page = await open_session(
-                    pw, self.status.emit, allow_interaction=self.trigger != '定时'
-                )
-            except Exception as exc:
-                self.connection.emit(False, str(exc).splitlines()[0])
-                raise
-            try:
-                self.connection.emit(True, f'网页已连接，耗时 {monotonic() - started:.1f} 秒')
-                if self.kind == 'connection':
-                    return {}
-                self.status.emit('正在读取抖音好友和火花状态…')
-                rows = await scan(page, all_personal=True)
-                by_name = defaultdict(dict)
-                for row in rows.values():
-                    by_name[row['name']][urlsplit(row['avatar']).path] = row
-                matches = {n: next(iter(items.values())) for n, items in by_name.items() if len(items) == 1}
-                names = self.names
-                if self.kind == 'sync' and self.trigger == '同步':
-                    names = tuple(dict.fromkeys([
-                        *names, *(n for n, r in matches.items() if r['badge'] or r['flame'])
-                    ]))
-                if self.kind == 'sync':
-                    found = {n: matches[n] for n in names if n in matches}
-                    await self.collect_metadata(page, found)
-                    return {'synced': len(found), 'missing': [n for n in names if n not in matches]}
-                # Sending uses the latest badge. Avatar work follows the batch so it
-                # cannot delay the first send for a large cached friend list.
-                result = await self.send_batch(page, matches, names, by_name)
-                try:
-                    self.status.emit('正在更新火花状态与头像…')
-                    final_rows = await scan(page, all_personal=True)
-                    for row in final_rows.values():
-                        previous = matches.get(row['name'])
-                        if previous and urlsplit(previous['avatar']).path == urlsplit(row['avatar']).path:
-                            matches[row['name']] = row
-                    await self.collect_metadata(page, {n: matches[n] for n in names if n in matches})
-                except Exception:
-                    pass
-                return result
-            finally:
-                await context.close()
+        try:
+            page, reused = await session.get_page(self.status.emit, allow_interaction=self.trigger != '定时')
+        except Exception as exc:
+            self.connection.emit(False, str(exc).partition('\n')[0] or type(exc).__name__)
+            raise
+        self.connection.emit(True, '网页已连接 · 已复用后台会话' if reused else
+                             f'网页已连接，耗时 {monotonic() - started:.1f} 秒')
+        if self.kind == 'connection':
+            return {}
+        return await self.process_friends(page)
+
+    async def process_friends(self, page):
+        self.status.emit('正在读取抖音好友和火花状态…')
+        rows = await scan(page, all_personal=True)
+        by_name = defaultdict(dict)
+        for row in rows.values():
+            by_name[row['name']][urlsplit(row['avatar']).path] = row
+        matches = {n: next(iter(items.values())) for n, items in by_name.items() if len(items) == 1}
+        names = self.names
+        if self.kind == 'sync' and self.trigger == '同步':
+            names = tuple(dict.fromkeys([
+                *names, *(n for n, r in matches.items() if r['badge'] or r['flame'])
+            ]))
+        if self.kind == 'sync':
+            found = {n: matches[n] for n in names if n in matches}
+            await self.collect_metadata(page, found)
+            return {'synced': len(found), 'missing': [n for n in names if n not in matches]}
+        # Avatar work follows the batch so it cannot delay the first send.
+        result = await self.send_batch(page, matches, names, by_name)
+        try:
+            self.status.emit('正在更新火花状态与头像…')
+            final_rows = await scan(page, all_personal=True)
+            for row in final_rows.values():
+                previous = matches.get(row['name'])
+                if previous and urlsplit(previous['avatar']).path == urlsplit(row['avatar']).path:
+                    if streak_unlit(row) is None and 'checked_unlit' in previous:
+                        row['checked_unlit'] = previous['checked_unlit']
+                    elif previous.get('checked_unlit') is False and streak_unlit(row) is True:
+                        row['checked_unlit'] = False
+                    matches[row['name']] = row
+            await self.collect_metadata(page, {n: matches[n] for n in names if n in matches})
+        except Exception:
+            pass
+        return result
 
     def emit_metadata(self, name, row, avatar):
         badge = row['badge']
@@ -143,7 +191,7 @@ class Job(QThread):
         days = int(day_count[1]) if day_count else None
         self.metadata.emit({
             'name': name, 'days': days, 'avatar': avatar,
-            'unlit': is_unlit_streak(row['flame'], badge) if badge or row['flame'] else None,
+            'unlit': row['checked_unlit'] if 'checked_unlit' in row else streak_unlit(row),
         })
 
     async def collect_metadata(self, page, rows):
@@ -161,11 +209,14 @@ class Job(QThread):
         last_attempt = None
         for index, name in enumerate(names, 1):
             target = matches.get(name)
-            state, detail, content = '跳过', '火花已点亮或无火花', ''
+            unlit = streak_unlit(target) if target is not None else None
+            state, detail, content = '跳过', '聊天列表未显示火花', ''
             if target is None:
                 state = '失败'
                 detail = '有同名会话，无法通过昵称唯一定位' if name in by_name else '聊天列表中未找到该好友'
-            elif is_unlit_streak(target['flame'], target['badge']):
+            elif unlit is False and self.trigger != '单人':
+                detail = '聊天列表显示火花已点亮'
+            elif self.trigger == '单人' or target['flame'] or target['badge'] or unlit is True:
                 item = random.choice(self.strategy['pool'])
                 content = f'表情：{item["value"]}' if item['kind'] == 'sticker' else item['value']
                 for attempt in range(self.strategy['retries'] + 1):
@@ -179,7 +230,12 @@ class Job(QThread):
                     last_attempt = monotonic()
                     try:
                         sent = await send_one(page, name, item['value'], target, sticker=item['kind'] == 'sticker')
-                        state, detail = ('成功', '抖音页面已确认发送') if sent else ('跳过', '火花状态已变化')
+                        if sent:
+                            state, detail = '成功', '抖音页面已确认发送'
+                        else:
+                            state = '跳过'
+                            detail = ('打开会话后确认火花已点亮' if target.get('checked_unlit') is False
+                                      else '聊天列表和会话均未显示火花')
                         break
                     except Exception as exc:
                         state = '失败'

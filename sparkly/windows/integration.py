@@ -106,13 +106,3 @@ def set_startup(enabled):
                 winreg.DeleteValue(key, APP_ID)
             except FileNotFoundError:
                 pass
-
-
-def show_toast(summary, icon_path):
-    from windows_toasts import InteractableWindowsToaster, Toast
-    from windows_toasts.register_hkey_aumid import register_hkey
-
-    register_hkey(APP_ID, '火花', icon_path)
-    toast = Toast()
-    toast.text_fields = ['续火任务完成', summary]
-    InteractableWindowsToaster('火花', APP_ID).show_toast(toast)

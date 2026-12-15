@@ -13,28 +13,44 @@ from .selectors import LOGIN_REQUIRED_MARKERS, RISK_MARKERS
 
 PROFILE = DATA / 'browser'
 CHAT = 'https://www.douyin.com/chat'
+LOGIN_REQUIRED = '抖音需要登录或验证。请打开「连接与设置」完成连接。'
 ROW = '[data-e2e="conversation-item"]'
 LIST = '.conversationConversationListwrapper'
-SNAPSHOT = r'''() => [...document.querySelectorAll('.conversationConversationListwrapper [data-e2e="conversation-item"]')].map(row => {
-    const flame = row.querySelector('img.commonStreakicon');
-    const avatar = row.querySelector('.commonIMAvataravatarContainer img');
-    const title = row.querySelector('.conversationConversationItemtitle');
-    const badge = row.querySelector('.commonStreakstreakContainer');
-    return {name:title?.textContent?.trim() || '', avatar:avatar?.getAttribute('src')?.split('?')[0] || '',
-      avatar_url:avatar?.src || '', flame:flame?.getAttribute('src') || '',
-      badge:badge?.textContent?.trim() || ''};
-})'''
+STREAK_FIELDS = r"""element => {
+    const icon = element?.querySelector('img.commonStreakicon');
+    const filter = icon ? getComputedStyle(icon).filter : '';
+    return {
+        flame: icon?.currentSrc || icon?.getAttribute('src') || '',
+        badge: element?.textContent?.trim() || '',
+        gray: /grayscale\((?:1(?:\.0+)?|100%)\)/.test(filter)
+    };
+}"""
+SNAPSHOT = r'''() => {
+    const readStreak = (''' + STREAK_FIELDS + r''');
+    return [...document.querySelectorAll('.conversationConversationListwrapper [data-e2e="conversation-item"]')].map(row => {
+        const avatar = row.querySelector('.commonIMAvataravatarContainer img');
+        const title = row.querySelector('.conversationConversationItemtitle');
+        const badge = row.querySelector('.commonStreakstreakContainer');
+        return {name:title?.textContent?.trim() || '', avatar:avatar?.getAttribute('src')?.split('?')[0] || '',
+          avatar_url:avatar?.src || '', ...readStreak(badge)};
+    });
+}'''
 
 
-def is_unlit_streak(flame, badge):
-    if re.match(r'^(重燃中|点亮中|未点亮|待点亮|\d+\s*天后消失)', badge):
+def streak_unlit(row):
+    """Return True for an unlit streak, False for a lit streak, or None."""
+    if row.get('gray') or re.match(r'^(重燃中|点亮中|未点亮|待点亮|\d+\s*天后消失)', row['badge']):
         return True
-    filename = urlsplit(flame or '').path.rsplit('/', 1)[-1].lower()
-    return filename.startswith('gray_')
+    filename = urlsplit(row['flame']).path.rsplit('/', 1)[-1].lower()
+    if re.search(r'(?:^|[-_])(?:gray|grey)(?=[-_.]|$)', filename):
+        return True
+    if re.match(r'^(?:active[-_]|(?:normal|bosom)(?:[-_.]|$))', filename):
+        return False
+    return None
 
 
 def eligibility(row):
-    return bool(row['name'] and row['avatar'] and is_unlit_streak(row['flame'], row['badge']))
+    return bool(row['name'] and row['avatar'] and streak_unlit(row) is True)
 
 
 def identity(row):
@@ -127,7 +143,7 @@ async def session_state(page, timeout_seconds):
     return 'unavailable'
 
 
-async def open_session(pw, status, *, allow_interaction=True):
+async def open_session(pw, status, *, allow_interaction=True, needs_interaction=False):
     """Use a hidden browser; show a window only for explicit login/verification."""
     async def launch(headless):
         context = await pw.chromium.launch_persistent_context(
@@ -141,19 +157,20 @@ async def open_session(pw, status, *, allow_interaction=True):
             await context.close()
             raise
 
-    context, page = await launch(True)
-    try:
-        state = await session_state(page, 25)
-    except BaseException:
+    if not needs_interaction:
+        context, page = await launch(True)
+        try:
+            state = await session_state(page, 25)
+        except BaseException:
+            await context.close()
+            raise
+        if state == 'ready':
+            return context, page
         await context.close()
-        raise
-    if state == 'ready':
-        return context, page
-    await context.close()
-    if state != 'interaction':
-        raise RuntimeError('后台抖音页面未能加载，请检查网络后重试。')
+        if state != 'interaction':
+            raise RuntimeError('后台抖音页面未能加载，请检查网络后重试。')
     if not allow_interaction:
-        raise RuntimeError('抖音需要登录或验证。请打开「连接与设置」完成连接。')
+        raise RuntimeError(LOGIN_REQUIRED)
 
     status('需要登录或验证：请在打开的窗口完成操作，随后自动转入后台。')
     context, page = await launch(False)
@@ -183,16 +200,60 @@ async def open_session(pw, status, *, allow_interaction=True):
         raise
 
 
-async def selected_streak_unlit(page, key, target):
-    """Reuse the existing header-first recheck just before sending."""
+class BrowserSession:
+    """Own the browser profile on one asyncio loop for the application's lifetime."""
+
+    def __init__(self):
+        self.driver = None
+        self.context = None
+        self.page = None
+
+    async def get_page(self, status, *, allow_interaction):
+        state = 'unavailable'
+        if self.page is not None and not self.page.is_closed():
+            try:
+                state = await session_state(self.page, 2)
+            except RuntimeError:
+                # A page can close while the readiness probe is in flight.
+                if not self.page.is_closed():
+                    raise
+            if state == 'ready':
+                return self.page, True
+        if state == 'interaction' and not allow_interaction:
+            raise RuntimeError(LOGIN_REQUIRED)
+
+        status('正在重新连接抖音网页…' if self.context else '正在连接抖音网页…')
+        await self.close()
+        self.driver = await async_playwright().start()
+        try:
+            self.context, self.page = await open_session(
+                self.driver, status, allow_interaction=allow_interaction,
+                needs_interaction=state == 'interaction',
+            )
+        except BaseException:
+            await self.close()
+            raise
+        return self.page, False
+
+    async def close(self):
+        driver, context = self.driver, self.context
+        self.driver = self.context = self.page = None
+        try:
+            if context is not None:
+                await context.close()
+        finally:
+            if driver is not None:
+                await driver.stop()
+
+
+async def selected_streak(page, key, target):
+    """Resolve the current streak from the opened chat and its matching row."""
     header = page.locator('.RightPanelHeaderconvHeader .commonStreakstreakContainer')
-    if await header.count() == 1:
-        flame, badge = await header.evaluate("""el => [
-            el.querySelector('img.commonStreakicon')?.getAttribute('src') || '',
-            el.textContent.trim()
-        ]""")
-        if flame or is_unlit_streak(flame, badge):
-            return is_unlit_streak(flame, badge)
+    header_row = await header.evaluate(STREAK_FIELDS) if await header.count() == 1 else None
+    if header_row is not None:
+        unlit = streak_unlit(header_row)
+        if unlit is not None:
+            return unlit
     current = [row for row in await page.evaluate(SNAPSHOT)
                if same_conversation(row, key, target)]
-    return len(current) == 1 and eligibility(current[0])
+    return streak_unlit(current[0]) if len(current) == 1 else None

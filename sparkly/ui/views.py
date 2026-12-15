@@ -342,13 +342,14 @@ class Overview(Page):
         row.addWidget(title, 1)
         streak = QHBoxLayout()
         streak.setSpacing(4)
-        icon = ImageLabel()
+        icon = ImageLabel(card)
         icon.setObjectName('streakFlame')
         icon.setFixedSize(16, 16)
-        lit = data.get('unlit') is False
+        unlit = data.get('unlit')
+        lit = unlit is False
         icon.setProperty('lit', lit)
         self.update_flame_icon(icon)
-        icon.setVisible(data.get('days') is not None or data.get('unlit') is not None)
+        icon.setHidden(unlit is None)
         streak.addWidget(icon)
         text = '—' if data.get('days') is None else f'{data["days"]} 天'
         days = StrongBodyLabel(text)
@@ -356,7 +357,7 @@ class Overview(Page):
         row.addLayout(streak)
         one = PushButton('续火')
         one.setMinimumSize(48, 28)
-        if lit:
+        if unlit is not True:
             setCustomStyleSheet(one,
                 'PushButton[hasIcon=false] {background:#F4F4F4; color:#5D5D5D; border:0; border-radius:6px; padding:3px 8px;}'
                 'PushButton:hover {background:#ECECEC;}',
@@ -372,6 +373,8 @@ class Overview(Page):
             """
             setCustomStyleSheet(one, deferred_style, deferred_style)
         one.setAccessibleName(f'给 {name} 续火')
+        if unlit is None:
+            one.setToolTip('点击后读取抖音的火花状态')
         one.setEnabled(not busy)
         one.clicked.connect(lambda _checked=False: self.window.run_batch(name))
         row.addWidget(one)
@@ -573,5 +576,5 @@ class Settings(Page):
         self.theme.currentIndexChanged.connect(window.change_theme)
         setting_row(rows, '界面主题', '选择火花的外观。', self.theme)
         about = settings_group(self.body)
-        setting_row(about, '关于 火花', 'Sparkly · 版本 0.1', caption('Windows 11'), icon='app')
+        setting_row(about, '关于 火花', 'Sparkly · 版本 0.2', caption('Windows 11'), icon='app')
         self.body.addStretch()

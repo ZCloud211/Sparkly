@@ -13,9 +13,9 @@
 - **执行日志**记录每次任务的好友、触发方式、发送内容和结果。
 - **连接与设置**提供登录检测、好友同步、开机启动、托盘驻留和界面主题。
 
-## 运行 0.1
+## 运行 0.2
 
-需要 Windows 11 和 Microsoft Edge。下载 [Windows x64 便携版](https://github.com/ZCloud211/Sparkly/releases/download/v0.1/Sparkly-0.1-Windows-x64-portable.zip)，完整解压后运行 `Sparkly.exe`。
+需要 Windows 11 和 Microsoft Edge。下载 [Windows x64 便携版](https://github.com/ZCloud211/Sparkly/releases/download/v0.2/Sparkly-0.2-Windows-x64-portable.zip)，完整解压后运行 `Sparkly.exe`。便携版自带 Python 运行环境。
 
 从源码运行需要 64 位 Python 3.11。下载或克隆本仓库后，在项目目录中打开 PowerShell。
 
@@ -31,6 +31,8 @@ py -3.11 -m venv .venv
 
 火花需要双方当天都发过消息才会点亮。火花显示续火发送结果，实际点亮状态以抖音为准。
 
+首次连接后，Sparkly 会在后台保留 Edge 的抖音会话。续火、好友同步和连接检测共用该会话，退出 Sparkly 时关闭后台浏览器。
+
 ## 项目结构
 
 | 路径 | 内容 |
@@ -38,7 +40,7 @@ py -3.11 -m venv .venv
 | `sparkly/ui/` | 主窗口、页面和图标 |
 | `sparkly/douyin/` | 网页会话、好友同步、续火任务和消息发送 |
 | `sparkly/storage/` | 数据路径、设置和执行日志 |
-| `sparkly/windows/` | Windows 原生标题栏、自启动和通知 |
+| `sparkly/windows/` | Windows 原生标题栏和自启动 |
 | `requirements/` | Windows 运行依赖 |
 | `tests/` | 使用临时配置和模拟数据的回归测试 |
 | `docs/` | 运行说明和界面截图 |
